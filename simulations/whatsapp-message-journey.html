@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How WhatsApp Works: Sam and Gopi</title>
+<meta name="claude:search" content="A simple, friendly animation of how a WhatsApp message travels from Sam to Gopi. Shows locking a message with end-to-end encryption, packets, the server that cannot read it, photos and voice notes, and the tick marks. Light theme with step and play controls.">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:#fff8e7;color:#243b35;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px;max-width:980px;margin-inline:auto}
+h1{font-size:24px;margin:4px 0}.sub{color:#5b6f68;margin:0 0 12px}
+.card{background:#fff;border:2px solid #f0e2bd;border-radius:16px;padding:12px;margin-bottom:12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+button{font:inherit;border:2px solid #d8c999;background:#fff;color:#243b35;padding:7px 14px;border-radius:12px;cursor:pointer}
+button.on,button.pri{background:#128c7e;border-color:#128c7e;color:#fff}button:disabled{opacity:.45}
+input[type=text]{font:inherit;padding:7px 10px;border-radius:10px;border:2px solid #d8c999;min-width:170px}
+label{font-size:14px;display:flex;align-items:center;gap:6px}
+.wrap{overflow-x:auto}#stage{position:relative;height:340px;min-width:640px}
+.wire{position:absolute;top:150px;border-top:3px dashed #d8c999}
+.node{position:absolute;top:0;width:24%;height:100%;border-radius:18px;background:#f6fbf9;border:3px solid #cfe6df;display:flex;flex-direction:column;align-items:center;padding:8px;transition:.3s}
+.node.active{border-color:#128c7e;background:#e5f6f1}.node.off{opacity:.45}
+.av{font-size:46px;line-height:1}.nm{font-weight:700;margin-bottom:4px}
+.chat{flex:1;width:100%;overflow:auto;display:flex;flex-direction:column;gap:5px;font-size:13px}
+.bub{padding:5px 8px;border-radius:10px;max-width:95%;word-break:break-word}.out{background:#d9fdd3;align-self:flex-end}.in{background:#fff;border:1px solid #dde;align-self:flex-start}
+.tk{margin-left:6px;font-size:12px;color:#889}.tk.blue{color:#2196f3;font-weight:700}
+.srv{font-size:12px;text-align:center;color:#5b6f68;width:100%}.srv .l{background:#fff;border:1px solid #cfe6df;border-radius:8px;padding:3px;margin-top:5px;font-family:monospace;word-break:break-all}
+.pk{position:absolute;left:0;font-size:26px;z-index:5;transition:none}
+#title{font-weight:800;font-size:19px}#desc{font-size:17px;margin-top:2px}
+#prog{height:8px;background:#f0e2bd;border-radius:6px;margin-bottom:8px;overflow:hidden}#prog i{display:block;height:100%;width:0;background:#128c7e;transition:.3s}
+#wait{color:#c0392b;font-weight:700;min-height:22px}
+.spy b{color:#c0392b}code{font:13px monospace;word-break:break-all}
+</style>
+<style>
+#hub-return{position:fixed;z-index:99999;top:12px;left:12px;display:inline-flex;align-items:center;gap:7px;
+padding:8px 12px;border:1px solid rgba(70,90,90,.22);border-radius:999px;background:rgba(255,255,255,.92);
+color:#304d4a;text-decoration:none;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.09);
+backdrop-filter:blur(8px)}
+#hub-return:hover{background:#fff;transform:translateY(-1px)}
+@media(max-width:520px){#hub-return{top:8px;left:8px;padding:7px 10px;font-size:12px}}
+</style>
+</head><body>
+<a id="hub-return" href="../index.html" aria-label="Back to the simulations hub">← All simulations</a>
+<h1>💬 How a WhatsApp message travels</h1>
+<p class="sub">Sam sends a message to Gopi. Watch what happens at every step.</p>
+
+<div class="card"><fieldset id="ctrls" style="border:0;padding:0;margin:0" class="bar">
+<span id="kinds"></span><input type="text" id="txt" value="Lunch at 1?" maxlength="40">
+<label><input type="checkbox" id="enc" checked> 🔒 Lock messages (encryption)</label></fieldset>
+<div class="bar" style="margin-top:10px">
+<button class="pri" id="bStep">Step ▶︎</button><button id="bPlay">Play ⏵</button><button id="bReset">Start over ↺</button>
+<label>Slow <input type="range" id="speed" min=".5" max="3" step=".25" value="1"> Fast</label>
+<label><input type="checkbox" id="online" checked> Gopi’s phone is on</label></div></div>
+
+<div class="card wrap"><div id="stage">
+<div class="wire" style="left:24%;width:14%"></div><div class="wire" style="left:62%;width:14%"></div>
+<div class="node" id="nA" style="left:0"><div class="av">👦</div><div class="nm">Sam</div><div class="chat" id="chatA"></div></div>
+<div class="node" id="nS" style="left:38%"><div class="av">🏢</div><div class="nm">WhatsApp server</div><div class="srv">Like a post office.<br>It passes boxes along but has no key to open them.<div id="srvQ"></div></div></div>
+<div class="node" id="nB" style="left:76%"><div class="av">👨</div><div class="nm">Gopi</div><div class="chat" id="chatB"></div></div>
+</div></div>
+
+<div class="card"><div id="prog"><i></i></div><div id="title">Ready?</div><div id="desc">Choose what Sam sends, then press Step ▶︎ to go one move at a time, or Play ⏵ to watch it all.</div><div id="wait"></div></div>
+<div class="card spy"><b>🕵️ A spy tapping the internet cable sees:</b><div id="spy" style="margin-top:4px">Nothing yet.</div></div>
+
+<script>
+const $=s=>document.querySelector(s),T=new TextEncoder(),D=new TextDecoder();
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KINDS={text:['💬','Text',''],image:['🖼️','Photo','1.8 MB'],voice:['🎤','Voice note','46 KB'],doc:['📄','Document','320 KB']};
+const X={A:.24,S:.38,Sr:.62,B:.76};
+let st=null,steps=[],idx=0,busy=false,auto=false,kind='text';
+const sp=()=>+$('#speed').value,sleep=ms=>new Promise(r=>setTimeout(r,ms/sp()));
+$('#kinds').innerHTML=Object.entries(KINDS).map(([k,v])=>`<button data-k="${k}" class="${k=='text'?'on':''}">${v[0]} ${v[1]}</button>`).join(' ');
+$('#kinds').onclick=e=>{const k=e.target.dataset.k;if(!k)return;kind=k;document.querySelectorAll('#kinds button').forEach(b=>b.classList.toggle('on',b.dataset.k==k));$('#txt').disabled=k!='text'};
+$('#online').onchange=e=>$('#nB').classList.toggle('off',!e.target.checked);
+
+async function seal(pt){const b=T.encode(pt);if(!st.enc)return{ct:b};
+ try{const k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']),iv=crypto.getRandomValues(new Uint8Array(12));
+  return{k,iv,ct:new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,b))}}
+ catch(e){const kb=crypto.getRandomValues(new Uint8Array(32));return{kb,ct:b.map((x,i)=>x^kb[i%32])}}}
+async function open(o){if(!st.enc)return D.decode(o.ct);if(o.k)return D.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:o.iv},o.k,o.ct));return D.decode(o.ct.map((x,i)=>x^o.kb[i%32]))}
+const bubble=(side,html,cls)=>{const d=document.createElement('div');d.className='bub '+cls;d.innerHTML=html;$(side).append(d);$(side).scrollTop=1e9;return d};
+const hl=(...ids)=>['A','S','B'].forEach(n=>$('#n'+n).classList.toggle('active',ids.includes(n)));
+function spy(label,o){const h=hex(o.ct).slice(0,44)+'…';
+ $('#spy').innerHTML=`<div class="mut">${label}</div>`+(st.enc?`<code>${h}</code> <div>Just scrambled nonsense. 🤷</div>`:`<code>${esc(D.decode(o.ct).slice(0,44))}</code> <div><b>Anyone can read this!</b> Locking is OFF.</div>`)}
+async function fly(from,to,n,icon){const stage=$('#stage'),W=stage.clientWidth,x0=X[from]*W,x1=X[to]*W-26;
+ await Promise.all([...Array(n)].map(async(_,i)=>{await sleep(i*220);const p=document.createElement('div');p.className='pk';p.textContent=icon;p.style.top=(90+(i*44)%170)+'px';p.style.left=x0+'px';stage.append(p);
+  await p.animate([{left:x0+'px'},{left:x1+'px'}],{duration:1400/sp(),easing:'ease-in-out',fill:'forwards'}).finished;p.remove()}))}
+async function leg(from,to,o,label,n,icon){spy(label,o);await fly(from,to,n,icon||(st.enc?'🔒':'✉️'))}
+
+function build(){const K=KINDS[kind],M=kind!='text',S=[];
+ const mine=M?`${K[0]} <b>${K[1]}</b> <small>${K[2]}</small>`:esc(st.text),L=st.enc?'🔒 locked':'⚠️ NOT locked';
+ const tick=()=>st.bA.querySelector('.tk');
+ S.push({t:'1. Sam writes a message',d:M?`Sam picks a ${K[1].toLowerCase()} to send. Right now only Sam’s phone knows what it is.`:'Sam types a message. Right now only Sam’s phone knows what it says.',run:async()=>{hl('A');
+  st.bA=bubble('#chatA',mine+'<span class="tk">🕓</span>','out')}});
+ if(M)S.push({t:'2. Lock the file and upload it',d:`Sam’s phone makes a secret key and locks the ${K[1].toLowerCase()} with it. The big locked file is cut into many small packets and uploaded to the server to store.`,run:async()=>{hl('A','S');
+  st.blob=await seal(`<<${K[1]} file ${K[2]}>>`.padEnd(48,'.'));await leg('A','S',st.blob,'Packets of the file:',4,'📦');$('#srvQ').insertAdjacentHTML('beforeend',`<div class="l">📦 file stored (${L})</div>`)}});
+ S.push({t:M?'3. Lock a small note with the key':'2. Lock the message',d:st.enc?(M?'The key and file address are put in a tiny note. Sam’s phone locks the note with a one-time key shared only with Gopi. Even WhatsApp doesn’t have it.':'Sam’s phone scrambles the message with a one-time key that only Sam and Gopi have. Not even WhatsApp has it. This is end-to-end encryption.'):'Locking is switched OFF, so the message stays readable. Watch the spy box to see the danger!',run:async()=>{hl('A');
+  st.env=await seal(M?JSON.stringify({file:'blob_7f3a',key:'secret-key'}):st.text);
+  st.bA.insertAdjacentHTML('beforeend',`<div style="font:11px monospace;color:#128c7e">${st.enc?'🔒 '+hex(st.env.ct).slice(0,20)+'…':'⚠️ readable'}</div>`)}});
+ S.push({t:(M?'4. ':'3. ')+'Send it in packets',d:'The locked message is cut into small packets, like tearing a letter into pieces so each can travel the internet on its own. They are sent to the WhatsApp server.',run:async()=>{hl('A','S');
+  await leg('A','S',st.env,'Packets of the message:',3)}});
+ S.push({t:(M?'5. ':'4. ')+'The server passes it on',d:'The server knows who it’s from and who it’s for, so it can deliver it. It can’t open the lock, so it can’t read it. If Gopi’s phone is off, it keeps the locked box until Gopi is back. ✓ shows Sam it reached the server.',run:async()=>{hl('S');
+  tick().textContent='✓';$('#srvQ').insertAdjacentHTML('beforeend',`<div class="l">✉️ Sam → Gopi (${L})</div>`);await sleep(900)}});
+ S.push({t:(M?'6. ':'5. ')+'Deliver to Gopi',d:'When Gopi’s phone is on, the server sends the packets over. Gopi’s phone puts the pieces back in order.',run:async()=>{hl('S','B');
+  while(!$('#online').checked){$('#wait').textContent='⏳ Gopi’s phone is off. The message waits at the server. Tick “Gopi’s phone is on”.';await sleep(300)}
+  $('#wait').textContent='';await leg('Sr','B',st.env,'Packets of the message:',3)}});
+ if(M){S.push({t:'7. Gopi opens the note and gets the file',d:'Gopi’s phone has the matching key, so it opens the note. Now it knows where the file is and its key. It downloads the file and unlocks it.',run:async()=>{hl('B');
+  await open(st.env);st.bB=bubble('#chatB','<span style="font-size:26px;filter:blur(4px)">'+K[0]+'</span> ⬇','in');await leg('Sr','B',st.blob,'Packets of the file:',4,'📦');await open(st.blob);
+  st.bB.innerHTML=`${K[0]} <b>${K[1]}</b> <small>${K[2]}</small>`}})}
+ else S.push({t:'6. Gopi unlocks and reads it',d:'Gopi’s phone has the matching key, so it can unlock the message. Only Gopi’s phone can do this.',run:async()=>{hl('B');
+  bubble('#chatB',esc(await open(st.env)),'in')}});
+ S.push({t:(M?'8. ':'7. ')+'Ticks come back',d:'Gopi’s phone sends small locked messages back: ✓✓ means delivered, and blue ✓✓ means Gopi has read it.',run:async()=>{hl('B','S');
+  const r={ct:crypto.getRandomValues(new Uint8Array(16))};await leg('B','Sr',r,'A tiny receipt:',1,'✅');await leg('S','A',r,'A tiny receipt:',1,'✅');tick().textContent='✓✓';hl('A');await sleep(800);
+  hl('B');await leg('B','Sr',r,'A tiny read-receipt:',1,'👀');await leg('S','A',r,'A tiny read-receipt:',1,'👀');tick().classList.add('blue');hl('A')}});
+ return S}
+
+function init(){st={text:$('#txt').value.trim()||'Hello!',enc:$('#enc').checked};steps=build();idx=0}
+function upd(){$('#prog i').style.width=steps.length?(idx/steps.length*100)+'%':'0';$('#bStep').disabled=busy||auto;$('#bPlay').textContent=auto?'Pause ⏸':'Play ⏵';$('#bPlay').disabled=busy&&!auto;$('#ctrls').disabled=busy||(idx>0&&idx<steps.length)}
+async function runStep(){if(busy)return;if(!st||idx>=steps.length)init();busy=true;upd();const s=steps[idx];$('#title').textContent=s.t;$('#desc').textContent=s.d;
+ try{await s.run()}catch(e){console.error(e)}idx++;busy=false;upd();if(idx>=steps.length)$('#title').textContent+=' ✔ Done! Press Step to send another.'}
+async function play(){if(auto){auto=false;upd();return}auto=true;upd();while(auto){await runStep();if(idx>=steps.length)break;await sleep(700)}auto=false;upd()}
+$('#bStep').onclick=runStep;$('#bPlay').onclick=play;
+$('#bReset').onclick=()=>{auto=false;st=null;steps=[];idx=0;busy=false;['#chatA','#chatB','#srvQ'].forEach(s=>$(s).innerHTML='');document.querySelectorAll('.pk').forEach(p=>p.remove());hl();$('#wait').textContent='';$('#title').textContent='Ready?';$('#desc').textContent='Choose what Sam sends, then press Step ▶︎.';$('#spy').textContent='Nothing yet.';upd()};
+upd();
+</script></body></html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sam’s Classroom – Diorama Simulation</title>
+<meta name="claude:search" content="An interactive 3D pastel low-poly diorama of a lecture hall on a floating rocky island, made for teacher workshops. A bored student named Sam reacts as teachers switch on gamification, game-based learning or simulation-based learning, or try negative options like more slides.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;--bg1:#cfeaee;--bg2:#9fcdd6;--ink:#4a3a2e;--card:#fffaf3;--line:#e6d5c3;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#23424c;--bg2:#162a32;--ink:#f3e6d8;--card:#2f2832;--line:#4a3f4d}}
+:root[data-theme="dark"]{--bg1:#23424c;--bg2:#162a32;--ink:#f3e6d8;--card:#2f2832;--line:#4a3f4d}
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(170deg,var(--bg1),var(--bg2));color:var(--ink);font-family:"Nunito","Trebuchet MS",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.ui{position:fixed;left:0;right:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;box-sizing:border-box}
+.top{top:env(safe-area-inset-top,0px)}.bot{bottom:env(safe-area-inset-bottom,0px)}
+.card{pointer-events:auto;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.meter{width:min(520px,92vw)}.meter b{font-size:14px;display:flex;justify-content:space-between}
+.bar{height:16px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:4px}
+#fill{height:100%;width:10%;border-radius:9px}
+#cap{max-width:min(640px,92vw);font-size:15px;text-align:center;min-height:22px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:96vw}
+button{pointer-events:auto;font:inherit;font-weight:700;font-size:14px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:9px 13px;cursor:pointer}
+button.good.on{background:#8ed081;color:#17331a;border-color:#5fae52}
+button.bad{border-style:dashed}button.bad.on{background:#f2a1a1;color:#4a1212;border-color:#d46a6a}
+button:active{transform:scale(.96)}
+#cam{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 70px);width:132px;height:132px;box-sizing:border-box;border:3px solid var(--line);border-radius:14px;pointer-events:none}
+#cam span{position:absolute;left:6px;bottom:6px;font-size:12px;font-weight:800;background:var(--card);padding:1px 8px;border-radius:8px}
+@media (max-width:520px){#cam{width:96px;height:96px}}
+#take{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:16px}
+#take .card{max-width:520px;padding:18px 22px}#take h2{margin:0 0 8px}#take p{margin:8px 0;font-size:15px;line-height:1.4}
+</style>
+<style>
+#hub-return{position:fixed;z-index:99999;top:12px;left:12px;display:inline-flex;align-items:center;gap:7px;
+padding:8px 12px;border:1px solid rgba(70,90,90,.22);border-radius:999px;background:rgba(255,255,255,.92);
+color:#304d4a;text-decoration:none;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.09);
+backdrop-filter:blur(8px)}
+#hub-return:hover{background:#fff;transform:translateY(-1px)}
+@media(max-width:520px){#hub-return{top:8px;left:8px;padding:7px 10px;font-size:12px}}
+</style>
+</head><body>
+<a id="hub-return" href="../index.html" aria-label="Back to the simulations hub">← All simulations</a>
+<canvas id="c"></canvas>
+<div id="cam"><span>Sam cam</span></div>
+<div class="ui top"><div class="card meter"><b><span>Sam’s engagement</span><span id="lbl">Bored</span></b><div class="bar"><div id="fill"></div></div></div></div>
+<div class="ui bot">
+ <div class="card" id="cap"></div>
+ <div class="btns">
+  <button class="good" data-k="gam">★ Gamification</button>
+  <button class="good" data-k="game">🎲 Game-based learning</button>
+  <button class="good" data-k="sim">🖥 Simulation-based learning</button>
+  <button class="bad" data-k="more">＋10 more slides</button>
+  <button class="bad" data-k="attn">“Pay attention!”</button>
+  <button class="bad" data-k="again">🔁 Same lecture again</button>
+  <button data-k="reset">↺ Reset</button>
+  <button data-k="take">Takeaways</button>
+ </div>
+</div>
+<div id="take"><div class="card">
+ <h2>What each approach means</h2>
+ <p><b>Gamification</b> adds game elements (points, badges, leaderboards) to a normal lesson. The content stays the same; the motivation changes.</p>
+ <p><b>Game-based learning</b> uses an actual game to teach the content, such as a quiz battle or team challenge.</p>
+ <p><b>Simulation-based learning</b> places learners inside a realistic scenario, such as fixing a crashed server, so they practise decisions instead of hearing about them.</p>
+ <p>Scolding, adding more slides or repeating the same lecture does not help. Badges alone, with no real challenge, fade quickly.</p>
+ <button id="closeT">Close</button>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),cv=$('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setClearColor(0,0);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(36,1,.1,120),cam2=new THREE.PerspectiveCamera(34,1,.1,50),world=new THREE.Group();scene.add(world);
+scene.add(new THREE.HemisphereLight(0xffffff,0xf0c9a8,.95));
+const sun=new THREE.DirectionalLight(0xfff1d6,.85);sun.position.set(7,14,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10});scene.add(sun);
+const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+const Mf=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true});
+const ME=(c,e)=>new THREE.MeshStandardMaterial({color:c,roughness:.6,emissive:e,emissiveIntensity:1});
+function mesh(g,c,x=0,y=0,z=0,p=world){const m=new THREE.Mesh(g,c.isMaterial?c:M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function tex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));return new THREE.CanvasTexture(c)}
+
+// ---- floating rock island (reference style) ----
+mesh(new THREE.CylinderGeometry(7.4,4.6,3.4,9),Mf(0xeaa36c),0,-2.2,0);
+mesh(new THREE.CylinderGeometry(4.6,2.4,1.8,7),Mf(0xd98b58),0,-4.7,0);
+mesh(new THREE.CylinderGeometry(7.7,7.4,.5,48),M(0x9fd94f),0,-.25,0);
+mesh(new THREE.CylinderGeometry(6.3,6.3,.16,48),M(0xffe6b8),0,.08,0);
+[[1.5,-3,6.3,1.2,0xdb90b6],[3.4,-3.3,5.6,.9,0xe9aacb],[-5,-2.8,5.2,1.1,0xeaa36c],[6.4,-3,3,1,0xeaa36c],[-2.6,-3.4,6,.8,0xe9aacb],[-6.4,-2.5,2,1,0xdb90b6],[-.6,-3.1,6.7,.7,0xeaa36c]].forEach(([x,y,z,s,c],i)=>{const r=mesh(new THREE.IcosahedronGeometry(1,0),Mf(c),x,y,z);r.scale.set(s*1.15,s*.8,s);r.rotation.set(i,i*2,i*.5)});
+for(let i=0;i<10;i++){const a=-1.75+i*.39,x=Math.sin(a)*7,z=Math.cos(a)*7;for(let j=0;j<4;j++){const l=mesh(new THREE.ConeGeometry(.11,.7,4),M(j%2?0x5fbf3a:0x7fd04c),x,.3,z);l.rotation.set(Math.cos(j*1.57)*.6,0,Math.sin(j*1.57)*.6)}
+ if(i%2==0)mesh(new THREE.SphereGeometry(.14,8,8),i%4?0xf59ac0:0xffffff,x+.2,.35,z)}
+// tree
+mesh(new THREE.CylinderGeometry(.28,.42,2.6,8),0x8b5a3a,5.7,1.3,-4.4);
+[[0,3.5,0,1.5],[.9,3.9,.4,1.1],[-.8,3.9,-.3,1.2],[.2,4.5,0,1]].forEach(([x,y,z,s],i)=>{const c=mesh(new THREE.IcosahedronGeometry(1,1),Mf(i%2?0x9bdc58:0x86d04a),5.7+x,y,-4.4+z);c.scale.set(s*1.2,s*.85,s*1.2)});
+// cloud + leaves
+const cloud=new THREE.Group();cloud.position.set(-5.5,7.6,-3);world.add(cloud);
+[[0,0,0,1.2],[1.2,.2,0,1],[-1.1,-.1,.1,.9],[.3,.6,.3,.9],[.6,-.3,.5,.8]].forEach(([x,y,z,s])=>mesh(new THREE.SphereGeometry(s,20,16),M(0xf7b3c6),x,y,z,cloud));
+const leaves=[0,1].map(i=>{const l=mesh(new THREE.SphereGeometry(.2,8,6),M(0xf0a05a),0,0,0);l.scale.set(1,.2,.6);return l});
+
+// ---- classroom ----
+mesh(new THREE.BoxGeometry(9,4.4,.3),0xffd9c4,0,2.2,-4.95);
+mesh(new THREE.BoxGeometry(6.8,3.6,.1),0x8a5a3c,0,2.5,-4.76);
+const sc=document.createElement('canvas');sc.width=1024;sc.height=512;const scrTex=new THREE.CanvasTexture(sc);
+const scr=new THREE.Mesh(new THREE.PlaneGeometry(6.4,3.2),new THREE.MeshBasicMaterial({map:scrTex,toneMapped:false}));scr.position.set(0,2.5,-4.69);world.add(scr);
+
+function person(shirt,hair,sc=1,stand=false,skin=0xd9a074){
+ const g=new THREE.Group(),by=stand?1.25:.8,pant=0x4a5aa8,shoe=0x5a3a2a;
+ if(stand)[-.17,.17].forEach(x=>{mesh(new THREE.CylinderGeometry(.13,.11,.9,12),pant,x,.45,0,g);mesh(new THREE.SphereGeometry(.16,12,8),shoe,x,.08,.06,g).scale.set(1,.55,1.5)});
+ else{mesh(new THREE.BoxGeometry(.8,.1,.7),0xb07d5a,0,.38,0,g);[-.16,.16].forEach(x=>{mesh(new THREE.CylinderGeometry(.13,.12,.55,12),pant,x,.5,.25,g).rotation.x=Math.PI/2;mesh(new THREE.CylinderGeometry(.11,.09,.45,12),pant,x,.27,.5,g);mesh(new THREE.SphereGeometry(.14,12,8),shoe,x,.07,.57,g).scale.set(1,.55,1.5)})}
+ mesh(new THREE.CylinderGeometry(.3,.37,.78,20),shirt,0,by,0,g);
+ mesh(new THREE.CylinderGeometry(.1,.12,.2,12),skin,0,by+.4,0,g);
+ const head=new THREE.Group();head.position.y=by+.8;head.scale.setScalar(1.15);g.add(head);
+ mesh(new THREE.SphereGeometry(.4,28,20),skin,0,0,0,head).scale.y=1.04;
+ mesh(new THREE.SphereGeometry(.43,24,12,0,Math.PI*2,0,Math.PI*.5),hair,0,.03,-.04,head);
+ mesh(new THREE.SphereGeometry(.43,24,16,Math.PI/2+.7,Math.PI*2-1.4,0,Math.PI*.78),hair,0,.03,-.04,head);
+ const eyes=new THREE.Object3D(),mouth=new THREE.Object3D(),brows=[new THREE.Object3D(),new THREE.Object3D()];brows.forEach(b=>b.position.y=.2);
+ const fc=document.createElement('canvas');fc.width=fc.height=256;const ft=new THREE.CanvasTexture(fc);ft.anisotropy=4;
+ const fp=mesh(new THREE.SphereGeometry(.404,32,24,Math.PI/2-.9,1.8,Math.PI/2-.75,1.5),new THREE.MeshStandardMaterial({map:ft,transparent:true,roughness:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),0,0,0,head);fp.scale.y=1.04;fp.castShadow=false;
+ const arms=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*.38,by+.3,0);g.add(a);mesh(new THREE.SphereGeometry(.12,12,10),shirt,0,0,0,a);mesh(new THREE.CylinderGeometry(.1,.09,.38,12),shirt,0,-.2,0,a);mesh(new THREE.CylinderGeometry(.075,.07,.24,10),skin,0,-.44,0,a);mesh(new THREE.SphereGeometry(.085,10,8),skin,0,-.58,0,a);return a});
+ g.scale.setScalar(sc);world.add(g);return{g,head,eyes,mouth,arms,brows,hair,fc,ft,fk:''}}
+const skins=[0xc68a5e,0xb97a50,0xd9a074,0xa8693f,0xc98f63,0xd9a074];
+function syncFace(p){
+ const o=clamp(p.eyes.scale.y,.06,1.6),c=(p.mouth.rotation.z>1?1:-1)*clamp(p.mouth.scale.y,0,1),hp=(p.brows[0].position.y-.2)/.05;
+ const key=[o,c,p.brows[0].rotation.z,p.brows[1].rotation.z,hp].map(v=>Math.round(v*12)).join();if(key==p.fk)return;p.fk=key;
+ const x=p.fc.getContext('2d');x.clearRect(0,0,256,256);x.lineCap='round';
+ x.fillStyle='rgba(90,40,20,.16)';x.beginPath();x.ellipse(128,141,9,6,0,0,7);x.fill();
+ [-1,1].forEach(s=>{const cx=128+s*52,cy=108,ry=Math.max(2,17*o);
+  if(o>1.2){x.fillStyle='#fff';x.beginPath();x.ellipse(cx,cy,19,24,0,0,7);x.fill()}
+  x.fillStyle='#2b1a12';x.beginPath();x.ellipse(cx,cy,o>1.2?12:14,ry,0,0,7);x.fill();
+  if(o>.5){x.fillStyle='#fff';x.beginPath();x.arc(cx+4,cy-ry*.35,4,0,7);x.fill()}});
+ [0,1].forEach(i=>{const s=i?1:-1;x.save();x.translate(128+s*52,66-hp*10);x.rotate(-p.brows[i].rotation.z*1.3);x.strokeStyle='#'+new THREE.Color(p.hair).getHexString();x.lineWidth=8;x.beginPath();x.moveTo(-22,0);x.lineTo(22,0);x.stroke();x.restore()});
+ const y0=196,w=36;x.strokeStyle='#6b2f25';x.lineWidth=6;x.beginPath();x.moveTo(128-w,y0);
+ if(c>.7){x.quadraticCurveTo(128,y0+c*44,128+w,y0);x.closePath();x.fillStyle='#7a2e2e';x.fill();x.stroke();x.fillStyle='#e8798a';x.beginPath();x.ellipse(128,y0+15,12,6,0,0,7);x.fill()}
+ else{x.quadraticCurveTo(128,y0+c*40,128+w,y0);x.stroke()}
+ p.ft.needsUpdate=true}
+function brow(p,sad,happy){p.brows[0].rotation.z=sad*.4;p.brows[1].rotation.z=-sad*.4;p.brows.forEach(b=>b.position.y=.2+happy*.05)}
+function desk(x,z,r){const d=new THREE.Group();d.position.set(x,0,z);d.rotation.y=r;world.add(d);
+ mesh(new THREE.BoxGeometry(1.3,.08,.8),0xe0a96d,0,.95,0,d);[[-.55,-.3],[.55,-.3],[-.55,.3],[.55,.3]].forEach(([a,b])=>mesh(new THREE.BoxGeometry(.06,.9,.06),0x8a5a3c,a,.45,b,d))}
+const cols=[0x7aa6ff,0xff8fa3,0xb39ddb,0x80cbc4,0xffcf70,0xa5d6a7],hairs=[0x3b2a20,0x1f1a17,0x6d4c41,0x2d2a3a];
+const kids=[[-3.4,-2.6],[-1.5,-2.6],[.2,-2.6],[3.4,-2.6],[-3.2,-.2],[-1.2,-.2]].map(([x,z],i)=>{const p=person(cols[i],hairs[i%4],1,false,skins[i]);p.g.position.set(x,0,z);p.g.rotation.y=Math.PI;desk(x,z-.9,Math.PI);return p});
+// Sam: sits facing the screen
+const SX=1.9,SZ=-.2,SR=Math.atan2(-SX,-4.5-SZ),sam=person(0xff7043,0x1b1512,1.15,false,0xc58a5c);
+sam.g.position.set(SX,0,SZ);sam.g.rotation.y=SR;desk(SX+Math.sin(SR)*.95,SZ+Math.cos(SR)*.95,SR);
+const teacher=person(0x26a69a,0x9e9e9e,1.2,true,0xb97a50);teacher.g.position.set(-3.9,0,-3.5);teacher.g.rotation.y=.6;
+
+// emote bubble above Sam
+const eCv=document.createElement('canvas');eCv.width=eCv.height=128;const eTex=new THREE.CanvasTexture(eCv);let eCur='';
+function setEmote(e){if(e==eCur)return;eCur=e;const c=eCv.getContext('2d');c.clearRect(0,0,128,128);c.fillStyle='#fff';c.strokeStyle='#e6d5c3';c.lineWidth=5;c.beginPath();c.arc(64,62,52,0,7);c.fill();c.stroke();c.font='62px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(e,64,66);eTex.needsUpdate=true}
+const bub=new THREE.Sprite(new THREE.SpriteMaterial({map:eTex,transparent:true,depthTest:false}));bub.scale.set(1.2,1.2,1);bub.renderOrder=9;world.add(bub);
+
+// ---- interventions ----
+const gam=new THREE.Group(),game=new THREE.Group(),sim=new THREE.Group();[gam,game,sim].forEach(g=>{g.scale.setScalar(.001);world.add(g)});
+const lb=new THREE.Group();lb.position.set(4.7,1.9,-2);lb.rotation.y=-.9;gam.add(lb);
+mesh(new THREE.BoxGeometry(2,1.6,.1),0x5e35b1,0,0,0,lb);
+const bars=[0xffd54f,0xb0bec5,0xcd7f32].map((c,i)=>mesh(new THREE.BoxGeometry(.4,1,.1),c,(i-1)*.55,-.6,.1,lb));
+const stars=[...kids,sam].map(p=>{const s=mesh(new THREE.OctahedronGeometry(.2),ME(0xffd54f,0xaa8800),p.g.position.x,2.9,p.g.position.z,gam);return s});
+const dice=(()=>{const t=tex(128,128,c=>{c.fillStyle='#ff7043';c.fillRect(0,0,128,128);c.fillStyle='#fff';c.font='bold 90px sans-serif';c.textAlign='center';c.fillText('?',64,98)});return mesh(new THREE.BoxGeometry(.7,.7,.7),new THREE.MeshStandardMaterial({map:t}),-.5,2,1.8,game)})();
+mesh(new THREE.CylinderGeometry(.5,.6,.9,16),0x4db6ac,-.5,.45,1.8,game);
+const conf=cols.map(c=>mesh(new THREE.SphereGeometry(.09,8,8),c,0,2,0,game));
+const ring=mesh(new THREE.TorusGeometry(.9,.07,10,40),ME(0x26c6da,0x118899),-3.6,.2,2.2,sim);ring.rotation.x=Math.PI/2;
+const lights=[];for(let i=0;i<3;i++){mesh(new THREE.BoxGeometry(.7,.35,.5),0x37474f,-3.6,.35+i*.4,2.2,sim);lights.push(mesh(new THREE.SphereGeometry(.05,8,8),ME(0xff5252,0xff5252),-3.35,.35+i*.4,2.47,sim))}
+const holo=mesh(new THREE.CylinderGeometry(.35,.8,1.6,20,1,true),new THREE.MeshBasicMaterial({color:0x4dd0e1,transparent:true,opacity:.25,side:THREE.DoubleSide}),-3.6,1.1,2.2,sim);holo.castShadow=false;
+
+// ---- state ----
+const S={on:{gam:0,game:0,sim:0},neg:null,pen:0,extra:0,m:8,seen:0,rx:{k:null,t:9}};let dirty=1;
+const n=()=>S.on.gam+S.on.game+S.on.sim;
+function drawScreen(){const c=sc.getContext('2d');c.fillStyle='#fff8ee';c.fillRect(0,0,1024,512);c.fillStyle='#5b4636';c.textAlign='left';
+ if(!n()){c.font='bold 130px sans-serif';
+  if(S.neg=='again'){c.fillText('Slide 1',60,200);c.fillText('of 50…',60,340);c.font='38px sans-serif';c.fillStyle='#d32f2f';c.fillText('(same slides as last year)',60,430)}
+  else{c.fillText(50+S.extra+' slides',60,210);c.fillText('left…',60,350);c.font='38px sans-serif';c.fillText('Unit 3: Process Scheduling',60,440)}}
+ else{c.font='bold 56px sans-serif';c.fillText('Unit 3: Process Scheduling',50,100);c.font='bold 46px sans-serif';let y=210;
+  if(S.on.gam){c.fillStyle='#e0a100';c.fillText('★ Earn XP for every answer',60,y);y+=95}
+  if(S.on.game){c.fillStyle='#e8590c';c.fillText('Quiz battle: Round 1, Team vs Team',60,y);y+=95}
+  if(S.on.sim){c.fillStyle='#0b8aa0';c.fillText('Mission: the server just crashed!',60,y)}}
+ scrTex.needsUpdate=true;dirty=0}
+drawScreen();
+const target=()=>clamp(8+22*n()+(n()==3?14:0)-S.pen,0,100);
+function sync(){document.querySelectorAll('button.good').forEach(b=>b.classList.toggle('on',!!S.on[b.dataset.k]));document.querySelectorAll('button.bad').forEach(b=>b.classList.toggle('on',S.neg==b.dataset.k))}
+function act(k){
+ if(k=='reset'){S.on={gam:0,game:0,sim:0};S.neg=null;S.pen=0;S.extra=0;S.m=8;S.seen=0;S.rx={k:null,t:9}}
+ else if(k=='take'){$('take').style.display='flex';return}
+ else if(k=='more'||k=='attn'||k=='again'){S.on={gam:0,game:0,sim:0};S.neg=k;S.pen=k=='more'?24:k=='again'?20:16;if(k=='more')S.extra+=10;S.m=Math.max(3,S.m-15);S.rx={k,t:0}}
+ else{S.on[k]=S.on[k]?0:1;if(S.on[k]){S.neg=null;S.pen=0;S.extra=0;S.rx={k:'good',t:0}}}
+ dirty=1;sync()}
+document.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>act(b.dataset.k));
+$('closeT').onclick=()=>$('take').style.display='none';
+
+let rot=0,drag=0,lx=0;
+cv.onpointerdown=e=>{drag=1;lx=e.clientX;cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(drag){rot=clamp(rot+(e.clientX-lx)*.006,-.9,.9);lx=e.clientX}};
+cv.onpointerup=()=>drag=0;
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;const s=clamp(1.2/cam.aspect,1,2.2)*1.15;cam.position.set(5.5*s,9.5*s,16*s);cam.lookAt(0,.6,-.6);cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+const RX={attn:['😒','Sam jumps, then mutters: “I was listening… mostly.”'],more:['😩','Sam: “Ten MORE slides?! I give up.”'],again:['😫','Sam: “Ahhh, not again! Same lecture, same slides…”']};
+function mood(m){if(m<20)return 'Sam: “Fifty slides? I’ll be here till midnight…”';if(m<45)return 'Sam: “Hmm, something just changed.”';if(m<70)return 'Sam: “Okay, this is getting interesting.”';if(m<85)return 'Sam: “Wait, can I go next?”';return 'Sam: “This is the best lecture ever!” Open Takeaways to see why.'}
+
+const v3=new THREE.Vector3();let t=0,last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;S.rx.t+=dt;
+ if(dirty)drawScreen();
+ S.pen=Math.max(0,S.pen-dt*1.2);S.m+=(target()-S.m)*Math.min(1,dt*1.4);const k=S.m/100,rt=S.rx.t;
+ const ra=RX[S.rx.k]&&rt<3.5?S.rx.k:null;
+ world.rotation.y+=(rot-world.rotation.y)*.12;world.position.y=Math.sin(t*.9)*.1;
+ $('fill').style.width=S.m+'%';$('fill').style.background=`hsl(${k*125},70%,52%)`;
+ $('lbl').textContent=S.m<20?'Bored 😴':S.m<45?'Waking up 🙂':S.m<70?'Curious 🤔':S.m<85?'Engaged 😃':'Hooked 🤩';
+ $('cap').textContent=ra?RX[ra][1]:mood(S.m);
+ setEmote(ra?RX[ra][0]:S.m<20?'😴':S.m<45?'🙄':S.m<70?'🤔':S.m<85?'😃':'🤩');
+ if(S.m>85&&n()==3&&!S.seen){S.seen=1;$('take').style.display='flex'}
+ // Sam
+ const a=sam,s=clamp((k-.4)*2.5,-1,1);let jy=0;
+ a.head.rotation.set(lerp(.55,-.05,k)+Math.sin(t*(1+k*5))*.04*(.4+k),Math.sin(t*.6)*.15*k,0);
+ a.eyes.scale.y=clamp((k-.15)*3,.12,1)*(Math.sin(t*(.8+k))>.97?.1:1);
+ a.mouth.rotation.z=s>0?Math.PI:0;a.mouth.scale.y=.2+.8*Math.abs(s);a.mouth.position.y=s>0?-.07:-.25;
+ if(k>.6)jy=Math.abs(Math.sin(t*6))*.1*(k-.5);
+ a.arms[0].rotation.set(lerp(-1,-2.8,clamp((k-.6)*3,0,1))+(k>.7?Math.sin(t*8)*.25:0),0,0);
+ a.arms[1].rotation.set(lerp(-1.1,-.3,clamp(k*2,0,1))+(k>.8?Math.sin(t*7)*.2:0),0,0);
+ if(S.rx.k=='good'&&rt<.7)jy=Math.sin(rt/.7*Math.PI)*.35;
+ const frown=()=>{a.mouth.rotation.z=0;a.mouth.scale.y=1;a.mouth.position.y=-.25};
+ if(ra=='attn'){if(rt<.5)jy=Math.sin(rt/.5*Math.PI)*.45;const st=rt<.6;a.eyes.scale.y=st?1.5:.5;a.head.rotation.set(st?-.25:.25,0,st?0:.3);frown();a.arms[0].rotation.set(-1.4,0,.9);a.arms[1].rotation.set(-1.4,0,-.9)}
+ if(ra=='more'){a.head.rotation.set(1.15,0,0);a.eyes.scale.y=.1;frown();a.arms[0].rotation.set(-1.5,0,0);a.arms[1].rotation.set(-1.5,0,0)}
+ if(ra=='again'){a.head.rotation.set(-.5,Math.sin(t*10)*.2,0);a.eyes.scale.y=.3;frown();a.arms[0].rotation.set(-2.9,0,Math.sin(t*14)*.2);a.arms[1].rotation.set(-2.9,0,-Math.sin(t*14)*.2)}
+ brow(a,ra=='attn'?-.8:ra=='more'||ra=='again'?1:clamp(-s,0,1),ra?0:clamp(s,0,1));
+ a.g.position.y=jy;bub.position.set(SX,3.2+jy+Math.sin(t*2)*.05,SZ);
+ kids.forEach((p,i)=>{const kk=clamp(k*1.05-.05,0,1),sm=clamp((kk-.4)*2.5,-1,1);p.head.rotation.x=lerp(.4,0,kk)+Math.sin(t*(1+kk*3)+i)*.04;p.g.position.y=kk>.7?Math.abs(Math.sin(t*5+i))*.06:0;
+  brow(p,clamp(-sm,0,1),clamp(sm,0,1));p.mouth.rotation.z=sm>0?Math.PI:0;p.mouth.scale.y=.2+.8*Math.abs(sm);p.mouth.position.y=sm>0?-.07:-.25;p.eyes.scale.y=clamp((kk-.1)*3,.15,1);p.arms[1].rotation.x=kk>.8?-2.7+Math.sin(t*7+i)*.3:0});
+ teacher.arms[1].rotation.x=-1.2+Math.sin(t*(1+k))*.2;teacher.mouth.rotation.z=Math.PI;teacher.mouth.scale.y=.6;teacher.mouth.position.y=-.07;
+ [sam,teacher,...kids].forEach(syncFace);
+ // scenery + interventions
+ cloud.position.y=7.6+Math.sin(t*.8)*.25;
+ leaves.forEach((l,i)=>{const q=(t*.12+i*.5)%1;l.position.set(-4.2+Math.sin(q*9+i)*.8,7-q*5,-2+Math.cos(q*7)*.5);l.rotation.set(q*8,q*5,0)});
+ [[gam,S.on.gam],[game,S.on.game],[sim,S.on.sim]].forEach(([g,on])=>{g.scale.setScalar(lerp(g.scale.x,on?1:.001,Math.min(1,dt*6)));g.visible=g.scale.x>.01});
+ stars.forEach((s,i)=>{s.rotation.y=t*2;s.position.y=2.9+Math.sin(t*2+i)*.12});
+ bars.forEach((b,i)=>{const h=.5+.4*Math.abs(Math.sin(t*.8+i*2));b.scale.y=h;b.position.y=-.8+h/2});
+ dice.rotation.set(t,t*1.3,0);dice.position.y=2+Math.sin(t*2)*.12;
+ conf.forEach((c,i)=>{const q=t*1.5+i*1.05;c.position.set(-.5+Math.cos(q),2+Math.sin(q*1.7)*.4,1.8+Math.sin(q))});
+ ring.rotation.z=t;holo.rotation.y=t;lights.forEach((l,i)=>{const c=Math.sin(t*3+i*2)>0?0x69f0ae:0xff5252;l.material.color.setHex(c);l.material.emissive.setHex(c)});
+ R.setClearColor(0,0);R.setViewport(0,0,innerWidth,innerHeight);R.render(scene,cam);
+ // Sam cam (close-up of his face)
+ const bx=$('cam').getBoundingClientRect(),vx=bx.left+3,vy=innerHeight-bx.bottom+3,w=bx.width-6,h=bx.height-6;
+ if(w>10){world.updateMatrixWorld();sam.head.getWorldPosition(v3);
+  const d=new THREE.Vector3(Math.sin(SR),0,Math.cos(SR)).applyQuaternion(world.quaternion);
+  cam2.position.copy(v3).addScaledVector(d,2.3);cam2.position.y+=.2;cam2.lookAt(v3);
+  R.setScissorTest(true);R.setViewport(vx,vy,w,h);R.setScissor(vx,vy,w,h);R.setClearColor(0xcfeaee,1);R.render(scene,cam2);R.setScissorTest(false)}
+ requestAnimationFrame(frame)}
+sync();requestAnimationFrame(frame);
+</script></body></html>
